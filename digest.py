@@ -589,7 +589,9 @@ def build_penndot_digest(
     intro = (f"🕒 Updated {_fmt_moment(now)} · refreshes every 15 min\n"
              f"Incidents within {config.PENNDOT_INCIDENT_MAX_MILES:g} mi of {center}, plus road work "
              f"within {config.PENNDOT_WORK_MAX_MILES:g} mi that started in the last "
-             f"{config.PENNDOT_LIVE_NEW_HOURS}h.")
+             f"{config.PENNDOT_LIVE_NEW_HOURS}h.\n"
+             # Required: the data feed terms say public uses must credit PennDOT.
+             "Source: PennDOT · [511PA](https://www.511pa.com)")
     named = [
         ("Live now", sections.live, [intro]),
         (f"Ongoing work {near}", sections.ongoing, []),
