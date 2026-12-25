@@ -798,7 +798,9 @@ async def _refresh_penndot(bot) -> tuple[bool, str]:
     """One #traffic-alerts refresh. Returns (channel updated?, human-readable outcome)."""
     from penndot import RcrsError, load_channel_sections
     from digest import DigestOptions, post_penndot_channel
-    from store import get_all_settings, get_channel, load_digest_message, save_digest_message
+    from store import (
+        get_all_settings, get_channel, get_disabled_sources, load_digest_message, save_digest_message,
+    )
 
     d = config.CHANNEL_DEF_BY_KEY["penndot"]
     key = d["key"]
@@ -814,6 +816,10 @@ async def _refresh_penndot(bot) -> tuple[bool, str]:
         logger.error("[%s] retired channel cleanup failed: %s", key, exc, exc_info=True)
         notes = [f"Old-channel cleanup failed: {exc}"]
     suffix = "".join(f"\n{n}" for n in notes)
+
+    if config.PENNDOT_SOURCE in await get_disabled_sources():
+        logger.debug("[%s] turned off in /sources — skipping", key)
+        return False, "Skipped: turned off in /sources." + suffix
 
     conf = await get_channel(key)
     if conf is not None and not conf["enabled"]:

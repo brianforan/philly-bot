@@ -942,3 +942,19 @@ Alternatives: a /health HTTP endpoint to fit the web contract unchanged (more bo
 port for a check that "still running" mostly covers); rsync or a registry image (a second
 deploy path beside the one the server already has). Nightly R2 backups of the DB are the next
 chunk.
+
+## Per-source on/off switches: /sources (2026-12-25)
+Decision: Every fetched source, PennDOT included, has a switch set with `/sources <source> on|off`.
+It's stored in the `settings` table as `source:<name>`; a source with no row is on. The digest
+pipeline skips a source that's off before fetching it, and the 15-min job skips PennDOT. The list
+is `config.SWITCHABLE_SOURCES`, built from the source lists, so a new source gets a switch by itself.
+PennDOT is off in production.
+Reason: PennDOT's server doesn't accept connections from the VPS (the same request works from a
+home connection), so `#traffic-alerts` could only go stale. Turning it off with
+`channels.enabled` didn't last: `/setup` and `/teardown` clear that table but keep `settings`.
+Turning a source off keeps its stored events until they pass, and keeps the last
+`#traffic-alerts` post until someone deletes the channel.
+Alternatives: more `/config` settings (11 more would use up Discord's 25 choices and overflow
+the one-message list); a server setting in the brianforan.com repo (each change would need a deploy);
+a proxy at home or asking PennDOT to allow the address, to keep the feed (more to run; no
+published process).

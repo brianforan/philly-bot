@@ -1686,8 +1686,17 @@ def _apply_geo_filter(items: list[EventItem], channel_type: str) -> list[EventIt
 
 
 async def poll_all_sources(channel_type: str) -> list[EventItem]:
-    """Fetch all sources for a given channel type. Per-source failures are silenced."""
+    """Fetch all sources for a given channel type, except those turned off with /sources.
+
+    Per-source failures are silenced.
+    """
+    from store import get_disabled_sources
+    disabled = await get_disabled_sources()
     sources = [s for s in config.ALL_SOURCES if s["channel"] == channel_type]
+    skipped = [s["name"] for s in sources if s["name"] in disabled]
+    if skipped:
+        logger.info("%s: skipping source(s) turned off in /sources: %s", channel_type, ", ".join(skipped))
+        sources = [s for s in sources if s["name"] not in disabled]
     all_items: list[EventItem] = []
     async with aiohttp.ClientSession() as session:
         tasks = [fetch_source(s, session) for s in sources]

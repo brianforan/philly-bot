@@ -367,3 +367,18 @@ MUSIC_SOURCES = [
 ]
 
 ALL_SOURCES = EVENT_SOURCES + ROAD_CLOSURE_SOURCES + MUSIC_SOURCES
+
+# ── Source switches (/sources) ─────────────────────────────────────────────────
+# PennDOT isn't in ALL_SOURCES (it runs outside the digest pipeline) but has a switch too.
+PENNDOT_SOURCE = "PennDOT Traffic Alerts"
+# Every source that is actually fetched. Built from the lists above, so a new source gets a
+# switch automatically. Discord allows at most 25 command choices.
+SWITCHABLE_SOURCES = [s["name"] for s in ALL_SOURCES if s["type"] != "skip_js"] + [PENNDOT_SOURCE]
+
+
+def source_setting_key(name: str) -> str:
+    """The settings-table key holding a source's switch: "off", or "on"/absent for on.
+
+    It lives in `settings`, not `channels`, because /setup and /teardown clear `channels`.
+    """
+    return f"source:{name}"

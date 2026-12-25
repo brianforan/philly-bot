@@ -130,6 +130,11 @@ wider `PENNDOT_INCIDENT_MAX_MILES` (5 mi). Everything farther out, and anything 
 coordinates, is dropped (`penndot.split_live_entries` / `upcoming_planned`) — GPS already
 routes around distant planned work. Times are absolute plain text in Philly time, not live-counting.
 
+PennDOT is turned off in production (`/sources`): its server refuses the VPS's connections. While
+off, the job still cleans up retired channels but never contacts PennDOT or touches the channel.
+Use `/sources`, not `channels.enabled`, to turn a source off: `/setup` and `/teardown` clear `channels`
+but keep `settings`.
+
 On an RCRS failure the channel is left as-is (its "Updated" time shows staleness). No LLM calls. Why it's kept out of the DB: anything stored there can reach
 public channels — classification can flag it `is_major` (→ Major Events) and the
 `#other-events` loader takes any non-`closures` row with no category. **Keep it that way**
@@ -161,6 +166,8 @@ module safe to import at the top everywhere (it's the leaf).
 2. Write an `async def _scrape_x(source, session) -> list[EventItem]` (or `_fetch_x`).
 3. Register it in `scraper._SCRAPERS` keyed by the **exact** source `name`.
 4. Per-source failures must return `[]`, not raise (the pipeline silences them).
+   The source gets a `/sources` switch automatically (`config.SWITCHABLE_SOURCES`), stored under
+   its `name`: renaming a source turns it back on.
 
 **Add a digest channel/bucket**
 1. Add a row to `config.CHANNEL_DEFINITIONS` (`key`, `name`, `title`, `layout`, `load`,
@@ -205,7 +212,8 @@ availability. Info/admin replies are **ephemeral** by convention.
 rejects non-admin invocations (a server admin can still re-grant via Integrations; the
 per-command `has_permissions` checks remain as a secondary gate). Surface:
 `/about`, `/status`, `/channels`, `/refresh [clear]`, `/classify [min_count]`,
-`/ask <question>`, `/setup`, `/teardown`, `/redraw`, `/config [setting] [value]`.
+`/ask <question>`, `/setup`, `/teardown`, `/redraw`, `/config [setting] [value]`,
+`/sources [source] [state]`.
 `/refresh` also runs `run_penndot_job` and adds its result to the reply.
 
 **Ownership guard (security-critical):** every destructive op (delete channel,

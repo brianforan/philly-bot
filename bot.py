@@ -22,7 +22,7 @@ from store import (
     init_db, get_last_run, clear_all_events,
     set_channel, get_channel, get_all_channels,
     clear_all_channels, get_setting, set_setting, get_all_settings,
-    get_managed_categories, delete_managed_category, claim_daily_quota,
+    get_managed_categories, delete_managed_category, claim_daily_quota, get_disabled_sources,
 )
 
 logging.basicConfig(
@@ -60,6 +60,7 @@ class PhillyBot(commands.Bot):
         self.tree.add_command(teardown_command)
         self.tree.add_command(redraw_command)
         self.tree.add_command(config_command)
+        self.tree.add_command(sources_command)
         self.tree.add_command(channels_command)
 
         # Lock every command to server admins: this sets each command's default
@@ -437,7 +438,8 @@ async def about_command(interaction: discord.Interaction) -> None:
             "`/setup` — delete the bot's own channels, then poll, classify, and rebuild\n"
             "`/teardown` — delete only the channels & categories I created, and reset mappings\n"
             "`/redraw` — create missing channels, fix categories, and re-render (non-destructive)\n"
-            "`/config [setting] [value]` — view or change runtime settings"
+            "`/config [setting] [value]` — view or change runtime settings\n"
+            "`/sources [source] [state]` — list data sources, or turn one on or off"
         ),
         inline=False,
     )
@@ -791,6 +793,43 @@ async def config_command(
         return
 
     await interaction.followup.send(f"✅ Set `{key}` = `{result}`.{note}", ephemeral=True)
+
+
+@app_commands.command(name="sources", description="List data sources, or turn one on or off")
+@app_commands.describe(source="Which source to change (omit to list all)", state="Turn it on or off")
+@app_commands.choices(
+    source=[app_commands.Choice(name=n, value=n) for n in config.SWITCHABLE_SOURCES],
+    state=[app_commands.Choice(name="on", value="on"), app_commands.Choice(name="off", value="off")],
+)
+@app_commands.checks.has_permissions(manage_channels=True)
+async def sources_command(
+    interaction: discord.Interaction,
+    source: Optional[app_commands.Choice[str]] = None,
+    state: Optional[app_commands.Choice[str]] = None,
+) -> None:
+    await interaction.response.defer(ephemeral=True, thinking=True)
+
+    if source is None and state is None:
+        disabled = await get_disabled_sources()
+        rows = [f"{'off' if n in disabled else 'on':<4} {n}" for n in config.SWITCHABLE_SOURCES]
+        await interaction.followup.send(
+            "**Data sources** (use `/sources <source> <state>` to change)\n```\n" + "\n".join(rows) + "\n```",
+            ephemeral=True,
+        )
+        return
+    if source is None or state is None:
+        await interaction.followup.send("❌ Provide both a `source` and a `state`.", ephemeral=True)
+        return
+
+    name = source.value
+    await set_setting(config.source_setting_key(name), state.value)
+    if name == config.PENNDOT_SOURCE:
+        note = ("Its channel keeps the last post, which will go out of date; delete the channel to hide it."
+                if state.value == "off" else "#traffic-alerts updates within 15 minutes.")
+    else:
+        note = ("Events already found stay listed until they pass."
+                if state.value == "off" else "It's polled from the next daily run, or `/refresh` now.")
+    await interaction.followup.send(f"✅ **{name}** is now **{state.value}**. {note}", ephemeral=True)
 
 
 @app_commands.command(name="channels", description="List all digest channels and their status")

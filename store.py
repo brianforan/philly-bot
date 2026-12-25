@@ -7,7 +7,7 @@ from typing import Optional, Sequence
 
 import aiosqlite
 
-from config import CHANNEL_DEFINITIONS, DB_PATH, MUSIC_GENRES
+from config import CHANNEL_DEFINITIONS, DB_PATH, MUSIC_GENRES, SWITCHABLE_SOURCES, source_setting_key
 
 logger = logging.getLogger(__name__)
 
@@ -490,6 +490,12 @@ async def get_all_settings() -> dict[str, str]:
         async with db.execute("SELECT key, value FROM settings") as cursor:
             rows = await cursor.fetchall()
             return {r[0]: r[1] for r in rows}
+
+
+async def get_disabled_sources() -> set[str]:
+    """Names of the sources turned off with /sources. A source with no stored switch is on."""
+    settings = await get_all_settings()
+    return {name for name in SWITCHABLE_SOURCES if settings.get(source_setting_key(name)) == "off"}
 
 
 async def get_channel(digest_key: str) -> Optional[dict]:
