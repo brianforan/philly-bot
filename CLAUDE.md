@@ -22,8 +22,12 @@ pipeline, in one `#traffic-alerts` channel (see "PennDOT road work" below).
   caching (`cache_control: ephemeral`) is used on the static system prompts — preserve it.
 - **Persistence:** single SQLite file via `aiosqlite`. Path from `DB_PATH` env (default
   `philly_bot.db`; `/data/philly_bot.db` in Docker).
-- **Deploy:** Docker (`python:3.11-slim`), DB on a `/data` volume, `docker-compose.yml`,
-  run under systemd (`philly-bot.service`, oneshot wrapping `docker compose up -d --build`).
+- **Deploy:** Docker (`python:3.11-slim`), DB on a `/data` volume, `docker-compose.yml`.
+  Production runs on the brianforan.com VPS, deployed by Ansible from the brianforan.com repo
+  (its HOSTING.md is the contract): it checks out a pinned commit to `/opt/philly-bot`,
+  writes `.env` from 1Password, and runs `make up`. A bot change ships when that repo's
+  `philly_bot_version` is bumped to the new commit. Keep `make up` working and
+  `mem_limit` set. Never run a second copy against the same token.
 
 ## Secrets & repo state — READ FIRST
 

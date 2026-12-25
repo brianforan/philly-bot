@@ -2,6 +2,8 @@ services:
   philly-bot:
     build: .
     restart: unless-stopped
+    # Shares the server's RAM with other apps. Uses about 215 MB in practice.
+    mem_limit: 512m
     env_file: .env
     environment:
       # Keep the SQLite DB on the persistent volume so channel mappings, events,

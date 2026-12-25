@@ -26,6 +26,16 @@ docker compose up -d --build
 Invite the bot with the Manage Channels permission, then run `/setup` in your server. All
 slash commands are admin-only.
 
+## Production
+
+Deployed to the brianforan.com server by github.com/brianforan/brianforan.com, which holds the
+contract this repo must keep (HOSTING.md there). It runs as a worker: no port or subdomain.
+Host values: 1Password item `servers/philly-bot`, `make up` with the default
+`docker-compose.yml`. The data is the SQLite file `/data/philly_bot.db` on the `bot-data`
+volume of the `philly-bot` service.
+
+Run only one copy of the bot per token. Two copies both post digests and both answer commands.
+
 ## Configuration
 
 | Variable | Purpose | Required |

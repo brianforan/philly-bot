@@ -927,3 +927,18 @@ A local pre-commit guard blocks sensitive file names, high-confidence secrets an
 Reason: The design reasoning is the most useful part to publish. The center point stays in `.env` only.
 Alternatives: keep DECISIONS.md private (loses the reasoning); split it into per-decision ADR files
 (churn, with no gain for a single-maintainer project).
+
+## Production on the brianforan.com VPS, deployed by its Ansible (2026-12-14)
+Decision: The bot runs on the same VPS as brianforan.com, as another app under that repo's
+HOSTING.md contract: Ansible checks out a pinned commit to `/opt/philly-bot`, writes `.env`
+from the 1Password item `servers/philly-bot`, and runs `make up`. HOSTING.md gained a worker
+variant for apps with no web entry point: no port, DNS or Caddy block, and the deploy check is
+"container running for 30 s without a restart" instead of a 200. The live DB moves over once
+with a restore playbook there, so channels and digest messages carry on. `philly-bot.service`
+is gone: Docker starts on boot and the restart policy brings the bot back.
+Reason: The bot shouldn't depend on a laptop being up, and the server already has a deploy
+pipeline (CI, pinned SHAs, secrets from 1Password).
+Alternatives: a /health HTTP endpoint to fit the web contract unchanged (more bot code and a
+port for a check that "still running" mostly covers); rsync or a registry image (a second
+deploy path beside the one the server already has). Nightly R2 backups of the DB are the next
+chunk.
